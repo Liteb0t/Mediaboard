@@ -24,7 +24,9 @@ target_sources(MediaboardManager
       Operations.cppm
       State.cppm
       urls.cppm
+      urls_registration.cppm
       views.cppm
+      views_registration.cppm
 )
 set(frontend_list "") ## its a list which will be used as DEPENDS on add_custom_target
 set(FRONTEND_SOURCE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/frontend)

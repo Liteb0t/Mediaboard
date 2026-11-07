@@ -237,6 +237,21 @@ public:
 		}
 		return ice_servers_json;
 	}
+	[[nodiscard]]std::expected<void, std::string> setIceServers(boost::json::array ice_servers_json) {
+		std::lock_guard<std::mutex> lock(mutex);
+		ice_servers.clear();
+		db->query<void>("DELETE FROM ice_servers");
+		for (auto ice_server_json : ice_servers_json) {
+			auto server_maybe = IceServer::validateInput(ice_server_json.as_object());
+			if (!server_maybe)
+				return std::unexpected(server_maybe.error());
+			IceServer server = server_maybe.value();
+			ice_servers.push_back(server);
+			db->query<void>("INSERT INTO ice_servers VALUES ($1, $2, $3, $4, $5)", server.type, server.hostname, server.port, server.transport, server.shared_secret);
+		}
+		return {};
+	}
+#endif
 	std::expected<void, std::string> markFilesAsDeleted(boost::json::object& json, const std::optional<Client>& client) {
 		boost::json::array files_json = json.at("files").as_array();
 		for (auto& filename : files_json) {
@@ -295,21 +310,6 @@ public:
 		}
 		std::println("[State::markExpiredTransientFilesAsDeleted] pruned {} files.", initial_number_of_files - files.size());
 	}
-	[[nodiscard]]std::expected<void, std::string> setIceServers(boost::json::array ice_servers_json) {
-		std::lock_guard<std::mutex> lock(mutex);
-		ice_servers.clear();
-		db->query<void>("DELETE FROM ice_servers");
-		for (auto ice_server_json : ice_servers_json) {
-			auto server_maybe = IceServer::validateInput(ice_server_json.as_object());
-			if (!server_maybe)
-				return std::unexpected(server_maybe.error());
-			IceServer server = server_maybe.value();
-			ice_servers.push_back(server);
-			db->query<void>("INSERT INTO ice_servers VALUES ($1, $2, $3, $4, $5)", server.type, server.hostname, server.port, server.transport, server.shared_secret);
-		}
-		return {};
-	}
-#endif
 	void cacheAllBoards() { // no mutex needed because it's run once at startup
 		std::print("[State] Retrieving boards from database...");
 		for (auto board_tuple : db->queryRows<std::tuple<int, int, std::string, std::string>>("SELECT id, permission_object_id, slug, title FROM board WHERE deleted = FALSE")) {

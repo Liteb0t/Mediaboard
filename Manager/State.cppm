@@ -170,6 +170,8 @@ public:
 	// const int client_pwhash_opslimit = 2; // CPU cost for client-side password hashing.
 	// const int client_pwhash_memlimit = 128 << 20; // Likewise, memory cost.
 
+	const int client_pwhash_opslimit = 2; // CPU cost for client-side password hashing.
+	const int client_pwhash_memlimit = 128 << 20; // Likewise, memory cost.
 	std::filesystem::path data_path;
 	std::filesystem::path mediaboard_data_path;
 	std::filesystem::path root_path;

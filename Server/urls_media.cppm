@@ -7,8 +7,6 @@ export module Mediaboard.URLs:media;
 // #include "views_media.hpp"
 // #include "views_registration.hpp"
 import FuzeHttp.Controller;
-import Mediaboard.Permission;
-import Mediaboard.Resolvers;
 import Mediaboard.State;
 import Mediaboard.Views_media;
 

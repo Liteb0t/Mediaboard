@@ -18,6 +18,7 @@ import Mediaboard.State;
 using namespace FuzeHttp;
 
 export namespace Mediaboard {
+
 FuzeHttp::Response requestNewAccountParameters(State* state, FuzeHttp::Request req) {
 	boost::json::string username_j;
 	std::optional<std::string> invite_key;

@@ -3,6 +3,7 @@
 module;
 #include "beast.hpp"
 export module Mediaboard.Manager.URLs;
+import :registration;
 
 import FuzeHttp.Controller;
 import Mediaboard.Manager.Resolvers;
@@ -16,6 +17,7 @@ export namespace Mediaboard {
 namespace Manager {
 void addURLsToController(FuzeHttp::Controller<State*>* controller) {
 
+	addRegistrationURLsToController(controller);
 	controller->addPatterns()
 	(verb::get, showDocument,						"*")
 	(verb::post, createServer,		"create", std::string{})
