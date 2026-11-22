@@ -566,7 +566,8 @@ public:
 				// {"create_thread", state->clientHasPermission(client, static_cast<int>(PERMISSION::CREATE_THREAD))},
 				{"upload_file", this->clientHasPermission(client, static_cast<int>(PERMISSION::UPLOAD_FILE))}
 			}},
-			{"has_cookie", has_cookie}
+			{"has_cookie", has_cookie},
+			{"has_account", client ? client.value().account_id.has_value() : false}
 		}};
 		std::optional<const Group*> group_maybe = getHighestRankGroupForClient(client);
 		if (group_maybe)
