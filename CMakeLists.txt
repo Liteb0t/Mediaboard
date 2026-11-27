@@ -1,6 +1,6 @@
 # Copyright (c) 2026, Fuze.page
 # Fuze Human-oriented License v1
-cmake_minimum_required(VERSION 3.28 FATAL_ERROR)
+cmake_minimum_required(VERSION 4.2 FATAL_ERROR)
 
 project(Mediaboard
   VERSION 0.3
@@ -37,4 +37,26 @@ add_subdirectory(assets)
 # add_subdirectory(frontend)
 add_subdirectory(dependencies)
 
+### test
+#[=[
+install(CODE [[
+    file(GET_RUNTIME_DEPENDENCIES
+        EXECUTABLES $<TARGET_FILE:MediaboardServer>
+        RESOLVED_DEPENDENCIES_VAR resolved_deps
+    )
+
+    foreach(dep ${resolved_deps})
+        # copy the symlink
+        file(COPY ${dep} DESTINATION ${CMAKE_INSTALL_PREFIX}/lib)
+
+        # Resolve the real path of the dependency (follows symlinks)
+        file(REAL_PATH ${dep} resolved_dep_path)
+
+        # Copy the resolved file to the destination
+        file(COPY ${resolved_dep_path} DESTINATION ${CMAKE_INSTALL_PREFIX}/lib)
+    endforeach()
+]])
+]=]#
+include(CPack)
+# What was this for again?
 # unset(FUZEDBI_USE_POSTGRES CACHE)
