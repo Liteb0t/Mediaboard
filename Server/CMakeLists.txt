@@ -116,8 +116,16 @@ add_custom_target(frontend ALL
 )
 set(current_data_destination ${data_destination}/MediaboardServer)
 install(
-  TARGETS MediaboardServer RUNTIME
-  DESTINATION usr/bin
+  TARGETS MediaboardServer
+  RUNTIME_DEPENDENCY_SET mediaboard_deps
+  RUNTIME DESTINATION bin
+)
+message("Will exclude the following libraries from distribution (by regex):")
+get_property(appimage_exclude_regexes_local GLOBAL PROPERTY appimage_exclude_regexes)
+message("${appimage_exclude_regexes_local}")
+install(RUNTIME_DEPENDENCY_SET mediaboard_deps
+    DESTINATION lib      # relative to CMAKE_INSTALL_PREFIX
+    PRE_EXCLUDE_REGEXES ${appimage_exclude_regexes_local}
 )
 install(
   DIRECTORY ${CMAKE_BINARY_DIR}/share/MediaboardServer/frontend

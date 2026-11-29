@@ -29,15 +29,16 @@ include(GNUInstallDirs)
 cmake_policy(SET CMP0167 NEW) # use BoostConfig.cmake instead of legacy FindBoost, for CMake < 3.30
 find_package(Boost 1.88 COMPONENTS json process program_options REQUIRED)
 
-set(data_destination "usr/share")
+set(data_destination "share")
+add_subdirectory(dependencies)
 add_subdirectory(Installer)
 # add_subdirectory(Manager)
 add_subdirectory(Server)
 add_subdirectory(assets)
 # add_subdirectory(frontend)
-add_subdirectory(dependencies)
 
-### test
+# Bundles dependencies in AppImage (into ../lib relative to bin location)
+# https://cmake.org/cmake/help/v4.2/cpack_gen/appimage.html
 #[=[
 install(CODE [[
     file(GET_RUNTIME_DEPENDENCIES
@@ -56,7 +57,17 @@ install(CODE [[
         file(COPY ${resolved_dep_path} DESTINATION ${CMAKE_INSTALL_PREFIX}/lib)
     endforeach()
 ]])
-]=]#
+]=]
+set_target_properties(MediaboardServer PROPERTIES
+  INSTALL_RPATH "$ORIGIN/../lib")
+## testing this out
+
+set(CPACK_GENERATOR AppImage TGZ) # a list. can add more formats:
+# https://cmake.org/cmake/help/v4.2/manual/cpack.1.html
+#  'The command `cpack --help` prints a list of generators supported for the target platform'
+
+
+set(CPACK_PACKAGE_ICON "page.fuze.Mediaboard.png")
 include(CPack)
 # What was this for again?
 # unset(FUZEDBI_USE_POSTGRES CACHE)
