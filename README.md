@@ -1,5 +1,5 @@
 <h1><img src="https://fuze.page/static/fuze-min-hover.png" style="max-width: 100%;" width="94" height="45" alt="FUZE"> Mediaboard</h1>
-Version <b>0.2.2</b><br>
+Version <b>0.3</b><br>
 View: <a href="https://github.com/Liteb0t/Mediaboard">Git</a>, <a href="https://fuze.page/software/mediaboard/documentation/">Documentation</a>, <a href="https://fuze.page/software/mediaboard/">Overview</a><br>
 <p>
 	<a href="https://fuze.page/software/mediaboard/">Fuze Mediaboard</a> is a self-hosted multimedia messaging platform, running on the <a href="https://github.com/Liteb0t/FuzeHttp">FuzeHttp</a> framework. It is written for humans, by humans.
@@ -262,7 +262,7 @@ The following source files contain snippets of AI-generated code:
 </ul>
 AI should not be used to make media assets (icons, sounds etc), period. Neither should it be used to generate documentation. Aside from that, feel free to use AI to help understand the code, find bugs, and receive guidance on solutions. Refer to the Fuze Human-oriented License for more info.
 </p>
-<h3>Creating an AppImage</h3>
+<h3>Creating an AppImage (Old method)</h3>
 <p>
 	To create Appdir required by AppImage, run:<br>
 	<code>cmake --install build --prefix AppDir/usr</code><br>
@@ -282,9 +282,17 @@ Restore PostgreSQL database backup:<br>
 <code>cmake -B build_debugpg -DFUZEDBI_USE_POSTGRES=ON -DWITH_MAGICK=ON -DWITH_WEBRTC=ON -G Ninja -DCMAKE_BUILD_TYPE=Debug -DWITH_ASAN=ON</code>
 <code>pg_dump -U postgres -t TABLE_NAME fuze_mediaboard_initial | psql -U postgres -d fuze_mediaboard_recipient_db</code>
 </p>
-<h3>TODO: [Packaging with CPack](https://cmake.org/cmake/help/book/mastering-cmake/chapter/Packaging%20With%20CPack.html)</h3>
+<h3><a href="https://cmake.org/cmake/help/book/mastering-cmake/chapter/Packaging%20With%20CPack.html">Packaging with CPack</a></h3>
 <p>
-<pre>cd build
-cpack --config CPackConfig.cmake
-cpack --config CPackSourceConfig.cmake</pre>
+Depending on your platform, you can create differentpackages for distribution.<br>
+The default targets are defined in the root <code>CMakeLists.txt</code> as "AppImage TGZ".<br>
+The command <code>cpack --help</code> prints a list of generators supported for the target platform.<br>
+<a href="https://cmake.org/cmake/help/v4.2/manual/cpack.1.html">View the CPack documentation</a>.<br>
+<br>
+Make sure you have <a href="https://appimage.github.io/appimagetool/">appimagetool</a> installed and available on the PATH.
+<h4>Commands</h4>
+<p>First, configure with your chosen settings (see Configuration section)<br>
+<code>mkdir build_dist && cd build_dist</code><br>
+<code>cmake ../</code>
+<code>cpack --config CPackConfig.cmake</code>
 </p>

@@ -32,32 +32,10 @@ find_package(Boost 1.88 COMPONENTS json process program_options REQUIRED)
 set(data_destination "share")
 add_subdirectory(dependencies)
 add_subdirectory(Installer)
-# add_subdirectory(Manager)
+# add_subdirectory(Manager) # let's forget that ever happened, ok?
 add_subdirectory(Server)
 add_subdirectory(assets)
-# add_subdirectory(frontend)
 
-# Bundles dependencies in AppImage (into ../lib relative to bin location)
-# https://cmake.org/cmake/help/v4.2/cpack_gen/appimage.html
-#[=[
-install(CODE [[
-    file(GET_RUNTIME_DEPENDENCIES
-        EXECUTABLES $<TARGET_FILE:MediaboardServer>
-        RESOLVED_DEPENDENCIES_VAR resolved_deps
-    )
-
-    foreach(dep ${resolved_deps})
-        # copy the symlink
-        file(COPY ${dep} DESTINATION ${CMAKE_INSTALL_PREFIX}/lib)
-
-        # Resolve the real path of the dependency (follows symlinks)
-        file(REAL_PATH ${dep} resolved_dep_path)
-
-        # Copy the resolved file to the destination
-        file(COPY ${resolved_dep_path} DESTINATION ${CMAKE_INSTALL_PREFIX}/lib)
-    endforeach()
-]])
-]=]
 set_target_properties(MediaboardServer PROPERTIES
   INSTALL_RPATH "$ORIGIN/../lib")
 ## testing this out

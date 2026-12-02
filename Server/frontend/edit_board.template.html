@@ -126,7 +126,7 @@ async function applyAction() {
 		board_title_listeners.forEach(element => {
 			element.textContent = title_input;
 		});
-		edited_board_button.href = `./board.html?board=${slug_input}`;
+		edited_board_button.href = `#/board/${slug_input}`;
 		success_dialog.showModal();
 	}
 	catch (error) {
