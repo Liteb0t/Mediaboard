@@ -770,7 +770,7 @@ private:
 			return std::unexpected("JSON field 'content' must be an string");
 		else {
 			validated.content = content_it->value().as_string();
-			if ((validated.content.length() < 1/* && number_of_files == 0*/) || validated.content.length() > Message::MAX_CONTENT)
+			if ((validated.content.length() < 1 && number_of_files == 0) || validated.content.length() > Message::MAX_CONTENT)
 				return std::unexpected(std::format("Content length {} is not between 1 and {}", validated.content.length(), Message::MAX_CONTENT));
 		}
 

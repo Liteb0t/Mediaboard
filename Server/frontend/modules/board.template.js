@@ -518,8 +518,8 @@ class ThreadListElement extends HTMLElement {
 				post_content_too_long_dialog_content_length.textContent = content_length_bytes;
 				post_content_too_long_dialog.showModal();
 			}
-			else if (this.file_upload_component?.allUploadsAreCompleted()) {
-				post_file_upload_not_complete_dialog.showModal();
+			else if (!this.file_upload_component?.allUploadsAreCompleted()) {
+				this.file_upload_component.post_file_upload_not_complete_dialog.showModal();
 			}
 			else {
 				let response;

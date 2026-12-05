@@ -163,8 +163,10 @@ export class FileUploadElement extends HTMLElement {
 			console.log(files);
 		}
 	}
-	allUploadsAreCompleted() {
-		return this.querySelector("progress") ? true : false;
+	allUploadsAreCompleted() { // YUCK! this is hacky!
+		console.log(this.file_post_list);
+		console.log(this.file_post_list.querySelector("progress"));
+		return this.file_post_list.querySelector("progress") === null ? true : false;
 	}
 	getFileCountLimit() { return this._file_count_limit === null ? Number.MAX_SAFE_INTEGER : this._file_count_limit; }
 	setFileCountLimit(limit) { this._file_count_limit = limit; }
