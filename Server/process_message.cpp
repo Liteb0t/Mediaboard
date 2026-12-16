@@ -47,7 +47,7 @@ inline static const std::vector<RegexProcessorSlot> regex_rules = {
 		if (!std::all_of(id.begin(), id.end(), [](char c){ return std::isalnum((unsigned char)c); }))
 			return {};
 		else {
-			return std::format(R"-({}<br><figure data-iframe-src="https://vocaroo.com/embed/{}?autoplay=0" class="EmbedFigure"><figcaption class="EmbedIframe">Embed Vocaroo</figcaption><iframe style="display: none" width="300" height="60" frameborder="0" src=""></iframe></figure>)-", createAnchorElementFromURL(context.match.str()), id);
+			return std::format(R"-({}<br><media-embed data-iframe-src="https://vocaroo.com/embed/{}?autoplay=0" class="EmbedFigure"><figcaption class="EmbedIframe">Embed Vocaroo</figcaption><iframe style="display: none" width="300" height="60" frameborder="0" src=""></iframe></media-embed>)-", createAnchorElementFromURL(context.match.str()), id);
 		}
 	}},
 	{Regex(R"-(\w+:\/\/(?:youtu.be\/|[\w.]*youtube[\w.]*\/.*(?:v=|\bembed\/|\bv\/|live\/|shorts\/))([\w\-]{11})([\w&=?]*)\b)-"), [](const MessageRegexContext& context)->std::optional<std::string>{
@@ -59,7 +59,7 @@ inline static const std::vector<RegexProcessorSlot> regex_rules = {
 		if (std::regex_search(parameters, start_match, std::regex(R"-("\b(?:star)?t\=(\d+))-"))) {
 			std::println("start_match: {}", start_match.str()); // from which to get video start time
 		}
-		return std::format(R"-({}<br><figure data-iframe-src="//www.youtube.com/embed/{}?rel=0&wmode=opaque{}" class="EmbedFigure"><figcaption class="EmbedIframe">Embed YouTube video</figcaption><iframe style="display: none" allowfullscreen="true" width="360" height="240" src=""></iframe></figure>)-", createAnchorElementFromURL(context.match.str()), id, start_match.empty() ? "" : std::format("&start={}", start_match.str()));
+		return std::format(R"-({}<br><media-embed data-iframe-src="//www.youtube.com/embed/{}?rel=0&wmode=opaque{}" class="EmbedFigure"><figcaption class="EmbedIframe">Embed YouTube video</figcaption><iframe style="display: none" allowfullscreen="true" width="360" height="240" src=""></iframe></media-embed>)-", createAnchorElementFromURL(context.match.str()), id, start_match.empty() ? "" : std::format("&start={}", start_match.str()));
 	}},
 	{Regex(R"-(#(\w*)\/(\d*)\/(\d*)\b)-"), [](const MessageRegexContext& context)->std::optional<std::string>{
 		const std::string board_slug = context.match[1];
@@ -90,8 +90,10 @@ inline static const std::vector<RegexProcessorSlot> regex_rules = {
 		// else if (context.message->isOP() && !reply_id)
 		// 	return {}; // cannot auto-reference OP inside the OP
 		else {
-
-			return "Message.cppm_PLACEHOLDER";
+			std::string normalised_board_slug = board_slug.empty() ? context.board->getSlug() : board_slug;
+			std::string normalised_thread_id = !thread_id ? std::to_string(context.thread->getId()) : std::to_string(thread_id.value());
+			std::string normalised_reply_id = !reply_id ? "0" : std::to_string(reply_id.value());
+			return std::format(R"-(<a href="#/board/{}/thread/{}/reply/{}">#{}/{}/{}</a>)-", normalised_board_slug, normalised_thread_id, normalised_reply_id, board_slug, thread_id_str, reply_id_str);
 		}
 	}},
 	{Regex(R"-(\b(nigger)\b)-"), [](const MessageRegexContext& context)->std::optional<std::string>{

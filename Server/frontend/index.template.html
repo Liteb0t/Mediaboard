@@ -108,6 +108,18 @@ router.on("/board/:board_slug/thread/:thread_id", async({data}) => {
 		error_dialog.showModal();
 	}
 });
+router.on("/board/:board_slug/thread/:thread_id/reply/:reply_id", async({data}) => {
+	try {
+		console.log(data);
+		let thread_list = await mountElementIfNotThere("thread-list");
+		await thread_list.render(data.board_slug, Number(data.thread_id), Number(data.reply_id));
+	}
+	catch (error) {
+		console.error(error);
+		error_message.textContent = error;
+		error_dialog.showModal();
+	}
+});
 router.on("/media", async({data}) => {
 	try {
 		console.log(data);

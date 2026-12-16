@@ -4,7 +4,21 @@ import { UploadedFile, FileUploadElement } from "./file_upload.js";
 import { Format, Media } from "./embed_media.js";
 
 
-
+class HighlightedMessage {
+	element = null;
+	assign(to_element) {
+		if (this.element && to_element != this.element) {
+			this.removeHighlight(this.element);
+		}
+		this.addHighlight(to_element);
+	}
+	addHighlight(to_element) {
+		to_element.classList.add("Highlighted");
+	}
+	removeHighlight(from_element) {
+		from_element.classList.remove("Highlighted");
+	}
+}
 // https://developer.mozilla.org/en-US/docs/Web/API/Web_components/Using_custom_elements#custom_element_lifecycle_callbacks
 // Create a class for the element
 class ThreadListElement extends HTMLElement {
@@ -32,6 +46,7 @@ class ThreadListElement extends HTMLElement {
 	lock_scroll_to_bottom = false;
 	scrolled_to_bottom_observer = null;
 	file_upload_component = null;
+	highlighted_message = new HighlightedMessage();
 
 	constructor() {
 		// Always call super first in constructor
@@ -191,7 +206,7 @@ class ThreadListElement extends HTMLElement {
 		}
 	}
 
-	async render(board_slug, thread_id = -1) {
+	async render(board_slug, thread_id = -1, reply_id = -1) {
 		this._abort_controller?.abort();
 		this._abort_controller = new AbortController();
 		const signal = this._abort_controller.signal;
@@ -211,7 +226,7 @@ class ThreadListElement extends HTMLElement {
 			const thread_json = await this.fetchJson(`api/board/${board_slug}/thread/${thread_id}`, {signal: signal}, "thread");
 			if (signal.aborted)
 				return;
-			this.showThread(board_slug, thread_id, thread_json);
+			this.showThread(board_slug, thread_id, thread_json, reply_id);
 			this.websocket = this.wsListenToThread(board_slug, thread_id, signal);
 		}
 	}
@@ -309,7 +324,7 @@ class ThreadListElement extends HTMLElement {
 		// this.getThread(board_slug, thread_id);
 	}
 
-	showThread(board_slug, thread_id, thread_json) {
+	showThread(board_slug, thread_id, thread_json, highlight_reply_id) {
 		// this.location_indicator.textContent = `Viewing thread ${thread_id}`;
 		// threads_button.disabled = false;
 		this.selected_thread.permissions = thread_json["client_permissions"]; // Needed for websocket posts coming in
@@ -323,6 +338,12 @@ class ThreadListElement extends HTMLElement {
 			fragment.appendChild(this.createPost(board_slug, thread_id, message, thread_json["client_permissions"]));
 		}
 		this.post_container.replaceChildren(fragment);
+		let highlighted_message = this.post_container.querySelector(`#${board_slug}_${thread_id}_${highlight_reply_id}`);
+		console.log(highlighted_message);
+		if (highlighted_message) {
+			highlighted_message.scrollIntoView(true);
+			this.highlighted_message.assign(highlighted_message);
+		}
 		this.scrolled_to_bottom_observer.observe(this.bottom_marker);
 	}
 
@@ -357,14 +378,15 @@ class ThreadListElement extends HTMLElement {
 
 			let post_id_element = document.createElement("span");
 			post_id_element.classList.add("ID");
-			let post_id;
+			let displayed_post_id;
 			if (selected_thread_id > -1) {
-				post_id = `#${data.thread_id}/${data.id_in_thread}`;
+				displayed_post_id = `#//${data.id_in_thread}`;
 			}
 			else {
-				post_id = "#" + data.thread_id;
+				displayed_post_id = "#/" + data.thread_id + "/";
 			}
-			post_id_element.textContent = post_id;
+			post_id_element.textContent = displayed_post_id;
+			post_box_element.id = `${board_slug}_${data.thread_id}_${data.id_in_thread}`;
 
 			const right_aligned_toolbar_group = document.createElement("div");
 			right_aligned_toolbar_group.classList.add("ToolBar", "RightAligned");
@@ -394,7 +416,7 @@ class ThreadListElement extends HTMLElement {
 				reply_button.onclick = () => {
 					this.reply_container.open = true;
 
-					let reply_link_node = document.createTextNode(post_id + " ");
+					let reply_link_node = document.createTextNode(displayed_post_id + " ");
 					// Add reply tag at caret position, if focused on content_field
 					let range, selection;
 					selection = window.getSelection();
