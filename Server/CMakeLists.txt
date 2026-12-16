@@ -40,6 +40,7 @@ target_sources(MediaboardServer
       MediaboardWebsocketSession.cppm
       Message.cppm
       Permission.cppm
+      process_message.cppm
       resolvers.cppm
       State.cppm
       Thread.cppm

@@ -26,6 +26,7 @@ import FuzeHttp.State;
 import Mediaboard.Board;
 import Mediaboard.File;
 import Mediaboard.Permission;
+import Mediaboard.process_message;
 #ifdef WITH_WEBRTC
 import Mediaboard.Room;
 #endif
@@ -447,7 +448,44 @@ public:
 		this->boards.emplace(new_board_id, std::move(board));
 		return this->boards.at(new_board_id).get();
 	}
+	static void cacheMessageIfUncached(Message* message) {
+		if (!message->cached_json) {
+			CachedJson cached_json(message);
+			message->cached_json = cached_json.data;
+		}
+	}
+	boost::json::object getThread(const std::optional<Client>& client, Thread* thread) {
+		boost::json::array multiple_post_json = boost::json::array();
+		for (auto& [id_in_thread, message] : thread->messages) {
+			if (message->isDeleted())
+				continue;
+			boost::json::object cow_message;
+			cacheMessageIfUncached(message.get());
+			cow_message = message->asJson(client);
+			multiple_post_json.push_back(cow_message);
+		}
+		boost::json::object thread_json = thread->asJson(client);
+		thread_json.emplace("messages", multiple_post_json);
+		return thread_json;
+	}
 
+	boost::json::object getThreadsAsJson(const std::optional<FuzeHttp::Client>& client, Board* board) const {
+		std::lock_guard<std::mutex> lock(mutex);
+		boost::json::array threads_json = boost::json::array();
+		for (auto& [thread_id, thread] : board->threads) {
+			if (!thread->isDeleted() && thread->clientHasPermission(client, static_cast<int>(PERMISSION::VIEW_THREAD))) {
+				Message* post_zero = thread->messages.at(0).get();
+				cacheMessageIfUncached(post_zero);
+				boost::json::object thread_json = thread->asJson(client);
+				threads_json.emplace_back(thread_json);
+			}
+		}
+		std::println("[State] Finished assembling threads list into JSON");
+		return {
+			{"type", "thread_catalog"},
+			{"threads", threads_json}
+		};
+	}
 	std::string dumpAllGroups(const std::optional<FuzeHttp::Client>& client) const {
 		std::lock_guard<std::mutex> lock(permission_mutex);
 		std::cout << "Dumping from ordered_groups_vec: ";
@@ -559,6 +597,8 @@ public:
 		return group_maybe;
 	}
 	boost::json::object getClientAsJson(const std::optional<Client> client, bool has_cookie) const {
+		std::println("[State::getClientAsJson]");
+		// printClientInfo(client);
 		boost::json::object client_json = {{
 			{"server_permissions", {
 				{"manage_permissions", this->clientHasPermission(client, static_cast<int>(PERMISSION::MANAGE_PERMISSIONS))},

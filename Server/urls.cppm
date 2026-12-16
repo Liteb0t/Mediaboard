@@ -80,6 +80,7 @@ void addURLsToController(FuzeHttp::Controller<State*>* controller) {
 	(verb::get, getUsers,							"api", "users")
 	(verb::get, acceptInvite,						"invite", std::string())
 	;
+	// controller->addView(GenericPermissionObjectViews<Board>, "api", "server", "permissions")
 	// TODO proposed new syntax:
 	// controller->addNewPattern(&State::getThreads, Method::GET / "api" / "board" / Resolve<Board> / "threads")
 	// TODO class-based views (as defined in views.cppm)

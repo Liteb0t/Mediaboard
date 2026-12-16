@@ -333,7 +333,7 @@ FuzeHttp::Response deleteMessage(State* state, FuzeHttp::Request req, Client cli
 FuzeHttp::Response getThread(State* state, FuzeHttp::Request req, Board* board, Thread* thread) {
 	return FuzeHttp::Response{
 		.status = http::status::ok,
-		.json = thread->asJsonWithMessages(req.client())
+		.json = state->getThread(req.client(), thread)
 	};
 }
 
@@ -479,7 +479,7 @@ FuzeHttp::Response getThreads(State* state, FuzeHttp::Request req, std::string b
 		return FuzeHttp::Response{.status = http::status::forbidden, .error_message = "You lack permission to view this board."};
 	return Response{
 		.status = http::status::ok,
-		.json = board.value()->getThreadsAsJson(req.client())
+		.json = state->getThreadsAsJson(req.client(), board.value())
 	};
 }
 
@@ -754,6 +754,7 @@ FuzeHttp::Response deleteServerUserPermission(State* state, FuzeHttp::Request re
 }
 
 FuzeHttp::Response client(State* state, FuzeHttp::Request req) {
+	// printClientInfo(req.client());
 	return FuzeHttp::Response{
 		.status = http::status::ok,
 		.json = state->getClientAsJson(req.client(), req.message.find("Cookie") != req.message.end())

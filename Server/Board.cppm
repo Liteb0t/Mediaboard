@@ -190,21 +190,6 @@ public:
 	}*/
 	// std::string dumpLastThread() const;
 	// bool keyMatchesMessageInThread(std::string key, int message_id, int thread_id) const;
-	boost::json::object getThreadsAsJson(const std::optional<FuzeHttp::Client>& client) const {
-		std::lock_guard<std::mutex> lock(mutex);
-		boost::json::array threads_json = boost::json::array();
-		for (std::set<std::pair<std::time_t, int>>::const_iterator it = this->ordered_threads.begin(); it != this->ordered_threads.end(); ++it) {
-			if (!this->threads.at(it->second)->isDeleted() && this->threads.at(it->second)->clientHasPermission(client, static_cast<int>(PERMISSION::VIEW_THREAD))) {
-				boost::json::object thread_json = this->threads.at(it->second)->asJson(client);
-				threads_json.emplace_back(thread_json);
-			}
-		}
-		std::println("[Board] Finished assembling threads list into JSON");
-		return {
-			{"type", "thread_catalog"},
-			{"threads", threads_json}
-		};
-	}
 	// std::string dumpThread(int thread_id, int client_id, std::string key) const;
 	// std::string dumpPermissionsInThread(int thread_id, int client_id) const;
 	boost::json::object getThreadPermissionsAsJson(int thread_id, const std::optional<FuzeHttp::Client>& client) const {
@@ -267,12 +252,12 @@ public:
 	// int getTitle() const { return this->title; }
 	inline static const size_t MAX_SLUG = 32;
 	inline static const size_t MAX_TITLE = 64;
+	std::unordered_map<int, std::unique_ptr<Thread>> threads;
 private:
 	mutable std::mutex mutex;
 	int id;
 	std::string slug;
 	std::string title;
-	std::unordered_map<int, std::unique_ptr<Thread>> threads;
 	std::set<std::pair<std::time_t, int>, thread_order_comparator> ordered_threads;
 	boost::json::object board_as_json;
 	bool deleted = false; // It is assumed new Board objects are not marked as deleted, because deleted threads are not retrieved from the database, nor can they be created through the API.

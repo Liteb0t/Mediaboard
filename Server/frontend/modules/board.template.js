@@ -372,6 +372,7 @@ class ThreadListElement extends HTMLElement {
 			// Delete button
 			if (client_permissions["delete_post"] || data.is_author) {
 				let delete_button_element = document.createElement("button");
+				delete_button_element.classList.add("DeleteButton", "ToolBarButton");
 				delete_button_element.textContent = "\u{1F5D1} Delete";
 				delete_button_element.onclick = async() => {
 					let server_response = await this.deleteMessage(board_slug, data.thread_id, data.id_in_thread);
@@ -387,6 +388,7 @@ class ThreadListElement extends HTMLElement {
 			// Reply button
 			if (selected_thread_id > -1 && client_permissions["send_message"]) {
 				let reply_button = document.createElement("button");
+				reply_button.classList.add("ToolBarButton");
 				reply_button.style["margin-left"] = "0.5em";
 				reply_button.textContent = "\u{2BA9} Reply";
 				reply_button.onclick = () => {

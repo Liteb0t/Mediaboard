@@ -74,12 +74,12 @@ public:
 			{"client_permissions", this->getPermissionsAsJson(client)}
 		};
 	}
-	boost::json::object asJsonWithMessages(const std::optional<FuzeHttp::Client>& client) const {
-		std::lock_guard<std::mutex> lock(mutex);
-		boost::json::object thread_json = this->asJson(client);
-		thread_json.emplace("messages", this->getMessagesAsJson(client));
-		return thread_json;
-	}
+	// boost::json::object asJsonWithMessages(const std::optional<FuzeHttp::Client>& client) const {
+	// 	std::lock_guard<std::mutex> lock(mutex);
+	// 	boost::json::object thread_json = this->asJson(client);
+	// 	thread_json.emplace("messages", this->getMessagesAsJson(client));
+	// 	return thread_json;
+	// }
 	// int getNumberOfPosts() const { return this->posts.size(); };
 	// void addInitialPost(json post_json, bool save_to_database);
 	// void createPostFromStruct(struct db_post_struct* post_struct);
@@ -129,18 +129,18 @@ public:
 		std::lock_guard<std::mutex> lock(mutex);
 		listeners.emplace(++listener_id_seq, listener);
 	}
-	boost::json::array getMessagesAsJson(const std::optional<FuzeHttp::Client>& client) const {
-		boost::json::array multiple_post_json = boost::json::array();
-		for (auto& [id_in_thread, message] : this->messages) {
-			if (!message->isDeleted()) {
-				// std::cout << "Dumping post " << this->id << "/" << it->second.getIdInThread() << std::endl;
-				boost::json::object post_json = message->asJson(client);
-				// post_json["is_author"] = it->(key, it->first);
-				multiple_post_json.push_back(post_json);
-			}
-		}
-		return multiple_post_json;
-	}
+	// boost::json::array getMessagesAsJson(const std::optional<FuzeHttp::Client>& client) const {
+	// 	boost::json::array multiple_post_json = boost::json::array();
+	// 	for (auto& [id_in_thread, message] : this->messages) {
+	// 		if (!message->isDeleted()) {
+	// 			// std::cout << "Dumping post " << this->id << "/" << it->second.getIdInThread() << std::endl;
+	// 			boost::json::object post_json = message->asJson(client);
+	// 			// post_json["is_author"] = it->(key, it->first);
+	// 			multiple_post_json.push_back(post_json);
+	// 		}
+	// 	}
+	// 	return multiple_post_json;
+	// }
 	void markAsDeleted() {
 		std::lock_guard<std::mutex> lock(mutex);
 		this->deleted = true;
@@ -183,6 +183,7 @@ public:
 	}
 	int board_id;
 	mutable std::mutex mutex;
+	std::map<int, std::unique_ptr<Message>> messages;
 private:
 	void removeUnauthorizedListeners() {
 		// std::lock_guard<std::mutex> lock(mutex);
@@ -197,7 +198,6 @@ private:
 	// int id_in_board;
 	std::chrono::time_point<std::chrono::system_clock> last_message_created_at;
 	// std::vector<Post> posts;
-	std::map<int, std::unique_ptr<Message>> messages;
 	int reply_count = -1;
 	int listener_id_seq = -1;
 	std::unordered_map<int, std::weak_ptr<FuzeHttp::WebsocketSession>> listeners;
