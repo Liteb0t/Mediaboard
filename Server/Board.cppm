@@ -158,7 +158,7 @@ public:
 		auto message = std::make_unique<Message>(db, validated_message, client.id, thread->getId(), thread->incrementMessageIdInThread(), this->id);
 		std::println("[Board::createMessage] inserting message into thread...");
 		auto message_ptr = thread->insertMessage(std::move(message));
-		thread->broadcastMessage(message_ptr, client);
+		// thread->broadcastMessage(message_ptr, client);
 
 		std::time_t new_message_time = std::chrono::duration_cast<std::chrono::seconds>(thread->getLastMessageTime().time_since_epoch()).count();
 		this->ordered_threads.erase(std::make_pair(old_message_time, validated_message.thread_id));

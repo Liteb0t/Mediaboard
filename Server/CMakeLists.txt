@@ -32,6 +32,7 @@ target_sources(MediaboardServer
   PRIVATE
     main.cpp
     migrations.cpp
+    process_message.cpp
   PUBLIC
     FILE_SET CXX_MODULES FILES
       Board.cppm
@@ -40,7 +41,6 @@ target_sources(MediaboardServer
       MediaboardWebsocketSession.cppm
       Message.cppm
       Permission.cppm
-      process_message.cppm
       resolvers.cppm
       State.cppm
       Thread.cppm

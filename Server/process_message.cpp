@@ -5,7 +5,7 @@ module;
 #include <print>
 #include <regex>
 #include <string>
-export module Mediaboard.process_message;
+module Mediaboard.State;
 import Mediaboard.File;
 import Mediaboard.Message;
 import FuzeHttp.Utils;
@@ -13,23 +13,44 @@ import FuzeHttp.Utils;
 namespace Mediaboard {
 
 struct MessageRegexContext {
+	const State* state;
+	const Board* board;
+	const Thread* thread;
 	const Message* message;
 	std::smatch match;
 };
-struct RegexProcessorSlot {
+MessageRegexContext getMessageContext(const State* state, const Board* board, const Thread* thread, Message* message) {
+	MessageRegexContext context(
+		state,
+		board,
+		thread,
+		message
+	);
+	return context;
+}
+struct Regex {
+	Regex(std::string pattern) : regex(pattern), raw_string(pattern) {
+	}
 	std::regex regex;
+	const std::string raw_string;
+};
+struct RegexProcessorSlot {
+	Regex regex;
 	std::function<std::optional<std::string>(const MessageRegexContext&)> process;
 };
-inline static const std::vector<RegexProcessorSlot> url_embed_rules = {
-	{std::regex(R"-(\w+:\/\/(?:(?:www\.|old\.)?vocaroo\.com|voca\.ro)\/((?:i\/)?\w+))-"), [](const MessageRegexContext& context)->std::optional<std::string>{
+static std::string createAnchorElementFromURL(const std::string& url) {
+	return std::format(R"-(<a href="{}" target="_blank" rel="noopener nofollow">{}</a>)-", url, url);
+}
+inline static const std::vector<RegexProcessorSlot> regex_rules = {
+	{Regex(R"-(\w+:\/\/(?:(?:www\.|old\.)?vocaroo\.com|voca\.ro)\/((?:i\/)?\w+))-"), [](const MessageRegexContext& context)->std::optional<std::string>{
 		const std::string id = context.match[1];
 		if (!std::all_of(id.begin(), id.end(), [](char c){ return std::isalnum((unsigned char)c); }))
 			return {};
 		else {
-			return std::format(R"-(<br><figure data-iframe-src="https://vocaroo.com/embed/{}?autoplay=0" class="EmbedFigure"><figcaption class="EmbedIframe">Embed Vocaroo</figcaption><iframe style="display: none" width="300" height="60" frameborder="0" src=""></iframe></figure>)-", id);
+			return std::format(R"-({}<br><figure data-iframe-src="https://vocaroo.com/embed/{}?autoplay=0" class="EmbedFigure"><figcaption class="EmbedIframe">Embed Vocaroo</figcaption><iframe style="display: none" width="300" height="60" frameborder="0" src=""></iframe></figure>)-", createAnchorElementFromURL(context.match.str()), id);
 		}
 	}},
-	{std::regex(R"-(\w+:\/\/(?:youtu.be\/|[\w.]*youtube[\w.]*\/.*(?:v=|\bembed\/|\bv\/|live\/|shorts\/))([\w\-]{11})([\w&=?]*)\b)-"), [](const MessageRegexContext& context)->std::optional<std::string>{
+	{Regex(R"-(\w+:\/\/(?:youtu.be\/|[\w.]*youtube[\w.]*\/.*(?:v=|\bembed\/|\bv\/|live\/|shorts\/))([\w\-]{11})([\w&=?]*)\b)-"), [](const MessageRegexContext& context)->std::optional<std::string>{
 		const std::string id = context.match[1];
 		if (!std::all_of(id.begin(), id.end(), [](char c){ return std::isalnum((unsigned char)c) || c == '_' || c == '-'; }))
 			return {};
@@ -38,12 +59,13 @@ inline static const std::vector<RegexProcessorSlot> url_embed_rules = {
 		if (std::regex_search(parameters, start_match, std::regex(R"-("\b(?:star)?t\=(\d+))-"))) {
 			std::println("start_match: {}", start_match.str()); // from which to get video start time
 		}
-		return std::format(R"-(<br><figure data-iframe-src="//www.youtube.com/embed/{}?rel=0&wmode=opaque{}" class="EmbedFigure"><figcaption class="EmbedIframe">Embed YouTube video</figcaption><iframe style="display: none" allowfullscreen="true" width="360" height="240" src=""></iframe></figure>)-", id, start_match.empty() ? "" : std::format("&start={}", start_match.str()));
+		return std::format(R"-({}<br><figure data-iframe-src="//www.youtube.com/embed/{}?rel=0&wmode=opaque{}" class="EmbedFigure"><figcaption class="EmbedIframe">Embed YouTube video</figcaption><iframe style="display: none" allowfullscreen="true" width="360" height="240" src=""></iframe></figure>)-", createAnchorElementFromURL(context.match.str()), id, start_match.empty() ? "" : std::format("&start={}", start_match.str()));
 	}},
-	{std::regex(R"-(#(\w*)\/(\d*)\/(\d*)\s)-"), [](const MessageRegexContext& context)->std::optional<std::string>{
+	{Regex(R"-(#(\w*)\/(\d*)\/(\d*)\b)-"), [](const MessageRegexContext& context)->std::optional<std::string>{
 		const std::string board_slug = context.match[1];
 		const std::string thread_id_str = context.match[2];	std::optional<int> thread_id;
 		const std::string reply_id_str = context.match[3];	std::optional<int> reply_id;
+		std::println("Reply string found: \nBoard: {}\nThread: {}\nReply: {}", board_slug, thread_id_str, reply_id_str);
 		// validation
 		if (!board_slug.empty() && !FuzeHttp::isValidURLParameter(board_slug))
 			return {};
@@ -68,8 +90,12 @@ inline static const std::vector<RegexProcessorSlot> url_embed_rules = {
 		// else if (context.message->isOP() && !reply_id)
 		// 	return {}; // cannot auto-reference OP inside the OP
 		else {
+
 			return "Message.cppm_PLACEHOLDER";
 		}
+	}},
+	{Regex(R"-(\b(nigger)\b)-"), [](const MessageRegexContext& context)->std::optional<std::string>{
+		return "N word";
 	}}
 };
 // https://stackoverflow.com/a/5665377/18658154
@@ -90,46 +116,55 @@ static std::string escapeHTML(const std::string& data) {
 	return buffer;
 }
 std::optional<std::string> createEmbedIfMatchExistsForURL(MessageRegexContext context, const std::string& url) {
-	for (auto& rule : url_embed_rules) {
-		if (std::regex_search(url, context.match, rule.regex))
+	for (auto& rule : regex_rules) {
+		if (std::regex_search(url, context.match, rule.regex.regex))
 			return rule.process(context);
 	}
 	return {};
 }
-static std::string createAnchorElementFromURL(const std::string& url) {
-	return std::format(R"-(<a href="{}" target="_blank" rel="noopener nofollow">{}</a>)-", url, url);
+const std::string getConsolidatedRegexString(const std::vector<RegexProcessorSlot>& regex_rules) {
+	std::string consolidated_regex_string = "";
+	for (const RegexProcessorSlot& regex_slot : regex_rules) {
+		consolidated_regex_string += regex_slot.regex.raw_string + "|";
+	}
+	consolidated_regex_string = consolidated_regex_string.substr(0, consolidated_regex_string.length() - 1); // remove last |
+	std::println("consolidated_regex_string: {}", consolidated_regex_string);
+	return consolidated_regex_string;
 }
-std::optional<std::string> createProcessedMessageContent(MessageRegexContext context, const std::string& raw_content) {
+std::optional<std::string> createProcessedMessageContent(MessageRegexContext&& context, const std::string& raw_content) {
 	std::string result;
 	size_t number_of_matches = 0;
 	std::string content = escapeHTML(raw_content);
-	std::regex url_regex(R"(https?://[^\s<]+)");
-	auto urls_begin = std::sregex_iterator(content.begin(), content.end(), url_regex);
-	auto urls_end = std::sregex_iterator();
+	std::regex consolidated_regex(getConsolidatedRegexString(regex_rules));
+	auto matches_begin = std::sregex_iterator(content.begin(), content.end(), consolidated_regex);
+	auto matches_end = std::sregex_iterator();
+	// std::regex url_regex(R"(https?://[^\s<]+)");
+	// auto urls_begin = std::sregex_iterator(content.begin(), content.end(), url_regex);
+	// auto urls_end = std::sregex_iterator();
 	std::size_t last_match_index = 0;
-	if (std::distance(urls_begin, urls_end) == 0)
+	if (std::distance(matches_begin, matches_end) == 0)
 		return {};
-	for (std::sregex_iterator i = urls_begin; i != urls_end; ++i, ++number_of_matches) {
+	for (std::sregex_iterator i = matches_begin; i != matches_end; ++i, ++number_of_matches) {
 		std::smatch match = *i;
 		result += content.substr(last_match_index, match.position() - last_match_index);
 		if (std::optional<std::string> embed = createEmbedIfMatchExistsForURL(context, match.str()))
-			result += createAnchorElementFromURL(match.str()) + embed.value();
+			result += embed.value();
 		else
-			result += createAnchorElementFromURL(match.str()); // <a href=whatever>
+			result += match.str();
 		last_match_index = match.position() + match.length();
 	}
 	result += content.substr(last_match_index);
 	// std::println("Found {} URLs", number_of_matches);
 	return result;
 }
-} // namespace Mediaboard
-
-export namespace Mediaboard {
+// } // namespace Mediaboard
+//
+// export namespace Mediaboard {
 struct CachedJson {
-	CachedJson(const Message* message) {
+	CachedJson(MessageRegexContext&& context) {
+		const Message* message = context.message;
 		int time_since_epoch = std::chrono::duration_cast<std::chrono::seconds>(message->createdAt().time_since_epoch()).count();
-		MessageRegexContext context(message);
-		std::optional<std::string> processed_message_content = createProcessedMessageContent(context, message->getContent());
+		std::optional<std::string> processed_message_content = createProcessedMessageContent(std::move(context), message->getContent());
 		data = {
 			{"type", "post"},
 			{"id", message->getId()},
@@ -150,4 +185,11 @@ struct CachedJson {
 	}
 	boost::json::object data;
 };
+
+void State::cacheMessageIfUncached(const Board* board, const Thread* thread, Message* message) {
+		if (!message->cached_json) {
+			CachedJson cached_json(getMessageContext(this, board, thread, message));
+			message->cached_json = cached_json.data;
+		}
+	}
 } // export namespace

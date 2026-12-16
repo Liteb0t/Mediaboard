@@ -333,7 +333,7 @@ FuzeHttp::Response deleteMessage(State* state, FuzeHttp::Request req, Client cli
 FuzeHttp::Response getThread(State* state, FuzeHttp::Request req, Board* board, Thread* thread) {
 	return FuzeHttp::Response{
 		.status = http::status::ok,
-		.json = state->getThread(req.client(), thread)
+		.json = state->getThread(req.client(), board, thread)
 	};
 }
 
