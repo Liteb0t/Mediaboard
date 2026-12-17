@@ -86,191 +86,196 @@ private:
 		return config;
 	}
 #endif
-	void readEvent(std::string buffer_data) override {
-		try {
-			std::cout << buffer_data << std::endl;
-			boost::json::object buffer_as_json = boost::json::parse(buffer_data).as_object();
+	void readEvent(std::string buffer_data) override ;
 
-			if (!buffer_as_json.contains("type"))
-				throw std::runtime_error("'type' field is missing");
-			std::string request_type = buffer_as_json["type"].as_string().c_str();
-			if (request_type == "listen_to_thread") {
-				int thread_id = buffer_as_json.at("thread_id").as_int64();
-				std::string board_slug = buffer_as_json.at("board").as_string().c_str();
-				std::optional<Board*> board = getState()->getBoardIfExistsAndClientHasReadPermission(board_slug, getClient());
-				if (!board)
-					throw std::format("Board '{}' either doesn't exist, or client lacks permission to access it.", board_slug);
-				//this->tracking_board = board.value()->getId();
-				if (!board.value()->threadExists(thread_id))
-					std::cout << "Warning: thread " << thread_id << " does not exist" << std::endl;
-				if (!board.value()->getThread(thread_id)->clientHasPermission(this->getClient(), static_cast<int>(PERMISSION::VIEW_THREAD)))
-					throw std::runtime_error("Client does not have VIEW_THREAD permission");
-				// this->tracking_thread = thread_id;
-				board.value()->addListenerToThread(this->weak_from_this(), thread_id);
-			}
-#ifdef WITH_WEBRTC
-			else if (request_type == "webrtc_relay_added_answer") {
-				std::string sdp = buffer_as_json.at("payload").at("description").at("sdp").as_string().c_str();
-				std::string type = buffer_as_json.at("payload").at("description").at("type").as_string().c_str();
-				std::string relay_name = buffer_as_json.at("payload").at("relay_name").as_string().c_str();
-				if (!own_peer_ptr)
-					throw "No WebRTC peer associated with this session";
-				own_peer_ptr.value()->connection->setRemoteDescription(rtc::Description(sdp, type));
-				tracking_room_ptr.value()->addRelaySlotDependingOnMid(relay_name, own_peer_ptr.value());
-			}
-			else if (request_type == "create_room") {
-				std::optional<Board*> board;
-				if (buffer_as_json.contains("board")) {
-					std::string board_slug = buffer_as_json.at("board").as_string().c_str();
-					board = getState()->getBoardIfExistsAndClientHasReadPermission(board_slug, getClient());
-				}
-				// if (!board)
-				// 	throw std::format("Board '{}' either doesn't exist, or client lacks permission to access it.", board_slug);
-
-				this->tracking_room_ptr = getState()->createRoom(board);
-
-				this->send({
-					{"type", "create_room_response"},
-					{"payload", {{"room_id", tracking_room_ptr.value()->getId()}}}
-				});
-			}
-			else if (request_type == "webrtc_room_connect_request") {
-				int room_id = buffer_as_json.at("room").as_int64();
-				this->tracking_room_ptr = getState()->getSharedRoomIfExists(room_id); // TODO check client permission
-				if (!tracking_room_ptr)
-					throw std::format("Room '{}' does not exist", room_id);
-
-				this->own_connection_id = tracking_room_ptr.value()->connection_id_counter++;
-				this->own_peer_ptr = std::make_shared<RtcPeer>(own_connection_id, getClient());
-				own_peer_ptr.value()->send_message = [this](boost::json::object payload) { this->send(std::move(payload)); };
-				own_peer_ptr.value()->connection = std::make_shared<rtc::PeerConnection>(getRtcConfig());
-
-				bool client_has_permission_to_share_media = tracking_room_ptr.value()->permission_parent->clientHasPermission(this->getClient(), static_cast<int>(PERMISSION::ROOM_SHARE_MEDIA));
-
-				///////////// RECEIVING /////////////
-				tracking_room_ptr.value()->addReceivingRelayTracks(own_connection_id, own_peer_ptr.value());
-
-				// [AI glasnost] this section assisted by Claude Sonnet 5
-				own_peer_ptr.value()->connection->onGatheringStateChange([this, client_has_permission_to_share_media](rtc::PeerConnection::GatheringState state) {
-					std::cout << "Gathering State: " << state << std::endl;
-					if (state == rtc::PeerConnection::GatheringState::Complete) {
-						auto description = this->own_peer_ptr.value()->connection->localDescription();
-						this->send({
-							{"type", "webrtc_room_connect"},
-							{"payload", {
-								{"connection_id", own_connection_id},
-								{"can_share_media", client_has_permission_to_share_media},
-								{"description", {
-									{"type", description->typeString()},
-									{"sdp", std::string(description.value())}
-								}},
-								{"ice_servers", this->getState()->getIceCredentialsForClient(getClient())}
-							}}
-						});
-					}
-				});
-
-				////////////// SENDING ////////////////
-				if (client_has_permission_to_share_media) {
-					{
-						rtc::Description::Video media(VIDEO_MID, rtc::Description::Direction::RecvOnly);
-						// Idealy H264 would be used because it's the superior codec [source: it just is, ok?]
-						// but, for compatibility reasons (god damn it Firefox) Vp8 is used instead
-						media.addVP8Codec(96);
-						media.setBitrate(3000); // Request 3Mbps (Browsers do not encode more than 2.5MBps from a webcam)
-						own_peer_ptr.value()->video_sending_track = own_peer_ptr.value()->connection->addTrack(media);
-					}
-					own_peer_ptr.value()->video_sending_track->setMediaHandler(std::make_shared<rtc::RtcpReceivingSession>());
-					own_peer_ptr.value()->video_sending_track->onMessage([this](rtc::binary message) {
-						auto room = this->tracking_room_ptr.value();
-						Relay* relay = this->own_peer_ptr.value()->getRelayFromString(VIDEO_MID).value();
-						if (!this->own_peer_ptr.value()->video_sharing_enabled)
-							return;
-						if (!relay->initialized) {
-							std::println("Initialising video relay!");
-							relay->initialized = true;
-							room->addRelaySlots(this->own_connection_id, VIDEO_MID);
-						}
-						room->sendMessageToRelays(own_connection_id, std::move(message), VIDEO_MID);
-					}, nullptr);
-
-					// mic audio
-					// TODO side effects: this->tracking_room_ptr.value();, this->own_connection_id
-					rtc::Description::Audio mic_media(MIC_AUDIO_MID, rtc::Description::Direction::RecvOnly);
-					mic_media.addOpusCodec(111);
-					own_peer_ptr.value()->mic_track = own_peer_ptr.value()->connection->addTrack(mic_media);
-					own_peer_ptr.value()->mic_track->onMessage([this](rtc::binary message) {
-						auto room = this->tracking_room_ptr.value();
-						Relay* relay = this->own_peer_ptr.value()->getRelayFromString(MIC_AUDIO_MID).value();
-						if (!this->own_peer_ptr.value()->mic_sharing_enabled)
-							return;
-						if (!relay->initialized) {
-							std::println("Initialising mic relay!");
-							relay->initialized = true;
-							room->addRelaySlots(this->own_connection_id, MIC_AUDIO_MID);
-						}
-						room->sendMessageToRelays(own_connection_id, std::move(message), MIC_AUDIO_MID);
-					}, nullptr);
-
-					rtc::Description::Audio desktop_audio_media(DESKTOP_AUDIO_MID, rtc::Description::Direction::RecvOnly);
-					desktop_audio_media.addOpusCodec(111);
-					own_peer_ptr.value()->desktop_audio_track = own_peer_ptr.value()->connection->addTrack(desktop_audio_media);
-					own_peer_ptr.value()->desktop_audio_track->onMessage([this](rtc::binary message) {
-						auto room = this->tracking_room_ptr.value();
-						Relay* relay = this->own_peer_ptr.value()->getRelayFromString(DESKTOP_AUDIO_MID).value();
-						if (!this->own_peer_ptr.value()->desktop_audio_sharing_enabled)
-							return;
-						if (!relay->initialized) {
-							std::println("Initialising desktop_audio relay!");
-							relay->initialized = true;
-							room->addRelaySlots(this->own_connection_id, DESKTOP_AUDIO_MID);
-						}
-						room->sendMessageToRelays(own_connection_id, std::move(message), DESKTOP_AUDIO_MID);
-					}, nullptr);
-				}
-				else {
-					// fixes "No DataChannel or Track to negotiate".
-					own_peer_ptr.value()->keepalive_channel = own_peer_ptr.value()->connection->createDataChannel("keepalive");
-				}
-
-				own_peer_ptr.value()->connection->setLocalDescription();
-				// [AI glasnost] end AI-assisted section
-				this->tracking_room_ptr.value()->peers.emplace(own_connection_id, own_peer_ptr.value());
-				this->tracking_room_ptr.value()->broadcastPeerList(own_connection_id, Room::ACTION::JOIN);
-			}
-			else if (request_type == "webrtc_room_connect_answer") {
-				if (!tracking_room_ptr)
-					throw "Client is not connected to a room";
-				// int sender_connection_id = buffer_as_json.at("payload").at("sender_connection_id").as_int64();
-				std::string sdp  = buffer_as_json.at("payload").at("description").at("sdp" ).as_string().c_str();
-				std::string type = buffer_as_json.at("payload").at("description").at("type").as_string().c_str();
-				rtc::Description answer(sdp, type);
-				this->own_peer_ptr.value()->connection->setRemoteDescription(answer);
-			}
-			else if (request_type == "webrtc_sharing_status_update") {
-				if (!own_peer_ptr)
-					throw "No WebRTC peer associated with this session";
-				this->own_peer_ptr.value()->updateStatusFromJson(buffer_as_json.at("payload").as_object());
-				this->tracking_room_ptr.value()->broadcastPeerList(this->own_connection_id, Room::ACTION::UPDATE);
-			}
-#endif
-			else {
-				throw "request_type " + request_type + " not recognised";
-			}
-		}
-		catch (const std::exception& e) {
-			returnError(e.what());
-		}
-		catch (const char* message) {
-			returnError(message);
-		}
-		catch (const std::string& message) {
-			returnError(message);
-		}
-	}
 	void returnError(const std::string& message) {
 		std::println(std::cerr, "[MediaboardWebsocketSession] {}", message);
 		this->send({{"type", "error"}, {"error_message", message}});
 	}
 };
+}
+
+module :private;
+
+void Mediaboard::WebsocketSession::readEvent(std::string buffer_data) {
+	try {
+		std::cout << buffer_data << std::endl;
+		boost::json::object buffer_as_json = boost::json::parse(buffer_data).as_object();
+
+		if (!buffer_as_json.contains("type"))
+			throw std::runtime_error("'type' field is missing");
+		std::string request_type = buffer_as_json["type"].as_string().c_str();
+		if (request_type == "listen_to_thread") {
+			int thread_id = buffer_as_json.at("thread_id").as_int64();
+			std::string board_slug = buffer_as_json.at("board").as_string().c_str();
+			std::optional<Board*> board = getState()->getBoardIfExistsAndClientHasReadPermission(board_slug, getClient());
+			if (!board)
+				throw std::format("Board '{}' either doesn't exist, or client lacks permission to access it.", board_slug);
+			//this->tracking_board = board.value()->getId();
+			if (!board.value()->threadExists(thread_id))
+				std::cout << "Warning: thread " << thread_id << " does not exist" << std::endl;
+			if (!board.value()->getThread(thread_id)->clientHasPermission(this->getClient(), static_cast<int>(PERMISSION::VIEW_THREAD)))
+				throw std::runtime_error("Client does not have VIEW_THREAD permission");
+			// this->tracking_thread = thread_id;
+			board.value()->addListenerToThread(this->weak_from_this(), thread_id);
+		}
+#ifdef WITH_WEBRTC
+		else if (request_type == "webrtc_relay_added_answer") {
+			std::string sdp = buffer_as_json.at("payload").at("description").at("sdp").as_string().c_str();
+			std::string type = buffer_as_json.at("payload").at("description").at("type").as_string().c_str();
+			std::string relay_name = buffer_as_json.at("payload").at("relay_name").as_string().c_str();
+			if (!own_peer_ptr)
+				throw "No WebRTC peer associated with this session";
+			own_peer_ptr.value()->connection->setRemoteDescription(rtc::Description(sdp, type));
+			tracking_room_ptr.value()->addRelaySlotDependingOnMid(relay_name, own_peer_ptr.value());
+		}
+		else if (request_type == "create_room") {
+			std::optional<Board*> board;
+			if (buffer_as_json.contains("board")) {
+				std::string board_slug = buffer_as_json.at("board").as_string().c_str();
+				board = getState()->getBoardIfExistsAndClientHasReadPermission(board_slug, getClient());
+			}
+			// if (!board)
+			// 	throw std::format("Board '{}' either doesn't exist, or client lacks permission to access it.", board_slug);
+
+			this->tracking_room_ptr = getState()->createRoom(board);
+
+			this->send({
+				{"type", "create_room_response"},
+				{"payload", {{"room_id", tracking_room_ptr.value()->getId()}}}
+			});
+		}
+		else if (request_type == "webrtc_room_connect_request") {
+			int room_id = buffer_as_json.at("room").as_int64();
+			this->tracking_room_ptr = getState()->getSharedRoomIfExists(room_id); // TODO check client permission
+			if (!tracking_room_ptr)
+				throw std::format("Room '{}' does not exist", room_id);
+
+			this->own_connection_id = tracking_room_ptr.value()->connection_id_counter++;
+			this->own_peer_ptr = std::make_shared<RtcPeer>(own_connection_id, getClient());
+			own_peer_ptr.value()->send_message = [this](boost::json::object payload) { this->send(std::move(payload)); };
+			own_peer_ptr.value()->connection = std::make_shared<rtc::PeerConnection>(getRtcConfig());
+
+			bool client_has_permission_to_share_media = tracking_room_ptr.value()->permission_parent->clientHasPermission(this->getClient(), static_cast<int>(PERMISSION::ROOM_SHARE_MEDIA));
+
+			///////////// RECEIVING /////////////
+			tracking_room_ptr.value()->addReceivingRelayTracks(own_connection_id, own_peer_ptr.value());
+
+			// [AI glasnost] this section assisted by Claude Sonnet 5
+			own_peer_ptr.value()->connection->onGatheringStateChange([this, client_has_permission_to_share_media](rtc::PeerConnection::GatheringState state) {
+				std::cout << "Gathering State: " << state << std::endl;
+				if (state == rtc::PeerConnection::GatheringState::Complete) {
+					auto description = this->own_peer_ptr.value()->connection->localDescription();
+					this->send({
+						{"type", "webrtc_room_connect"},
+						{"payload", {
+							{"connection_id", own_connection_id},
+							{"can_share_media", client_has_permission_to_share_media},
+							{"description", {
+								{"type", description->typeString()},
+								{"sdp", std::string(description.value())}
+							}},
+							{"ice_servers", this->getState()->getIceCredentialsForClient(getClient())}
+						}}
+					});
+				}
+			});
+
+			////////////// SENDING ////////////////
+			if (client_has_permission_to_share_media) {
+				{
+					rtc::Description::Video media(VIDEO_MID, rtc::Description::Direction::RecvOnly);
+					// Idealy H264 would be used because it's the superior codec [source: it just is, ok?]
+					// but, for compatibility reasons (god damn it Firefox) Vp8 is used instead
+					media.addVP8Codec(96);
+					media.setBitrate(3000); // Request 3Mbps (Browsers do not encode more than 2.5MBps from a webcam)
+					own_peer_ptr.value()->video_sending_track = own_peer_ptr.value()->connection->addTrack(media);
+				}
+				own_peer_ptr.value()->video_sending_track->setMediaHandler(std::make_shared<rtc::RtcpReceivingSession>());
+				own_peer_ptr.value()->video_sending_track->onMessage([this](rtc::binary message) {
+					auto room = this->tracking_room_ptr.value();
+					Relay* relay = this->own_peer_ptr.value()->getRelayFromString(VIDEO_MID).value();
+					if (!this->own_peer_ptr.value()->video_sharing_enabled)
+						return;
+					if (!relay->initialized) {
+						std::println("Initialising video relay!");
+						relay->initialized = true;
+						room->addRelaySlots(this->own_connection_id, VIDEO_MID);
+					}
+					room->sendMessageToRelays(own_connection_id, std::move(message), VIDEO_MID);
+				}, nullptr);
+
+				// mic audio
+				// TODO side effects: this->tracking_room_ptr.value();, this->own_connection_id
+				rtc::Description::Audio mic_media(MIC_AUDIO_MID, rtc::Description::Direction::RecvOnly);
+				mic_media.addOpusCodec(111);
+				own_peer_ptr.value()->mic_track = own_peer_ptr.value()->connection->addTrack(mic_media);
+				own_peer_ptr.value()->mic_track->onMessage([this](rtc::binary message) {
+					auto room = this->tracking_room_ptr.value();
+					Relay* relay = this->own_peer_ptr.value()->getRelayFromString(MIC_AUDIO_MID).value();
+					if (!this->own_peer_ptr.value()->mic_sharing_enabled)
+						return;
+					if (!relay->initialized) {
+						std::println("Initialising mic relay!");
+						relay->initialized = true;
+						room->addRelaySlots(this->own_connection_id, MIC_AUDIO_MID);
+					}
+					room->sendMessageToRelays(own_connection_id, std::move(message), MIC_AUDIO_MID);
+				}, nullptr);
+
+				rtc::Description::Audio desktop_audio_media(DESKTOP_AUDIO_MID, rtc::Description::Direction::RecvOnly);
+				desktop_audio_media.addOpusCodec(111);
+				own_peer_ptr.value()->desktop_audio_track = own_peer_ptr.value()->connection->addTrack(desktop_audio_media);
+				own_peer_ptr.value()->desktop_audio_track->onMessage([this](rtc::binary message) {
+					auto room = this->tracking_room_ptr.value();
+					Relay* relay = this->own_peer_ptr.value()->getRelayFromString(DESKTOP_AUDIO_MID).value();
+					if (!this->own_peer_ptr.value()->desktop_audio_sharing_enabled)
+						return;
+					if (!relay->initialized) {
+						std::println("Initialising desktop_audio relay!");
+						relay->initialized = true;
+						room->addRelaySlots(this->own_connection_id, DESKTOP_AUDIO_MID);
+					}
+					room->sendMessageToRelays(own_connection_id, std::move(message), DESKTOP_AUDIO_MID);
+				}, nullptr);
+			}
+			else {
+				// fixes "No DataChannel or Track to negotiate".
+				own_peer_ptr.value()->keepalive_channel = own_peer_ptr.value()->connection->createDataChannel("keepalive");
+			}
+
+			own_peer_ptr.value()->connection->setLocalDescription();
+			// [AI glasnost] end AI-assisted section
+			this->tracking_room_ptr.value()->peers.emplace(own_connection_id, own_peer_ptr.value());
+			this->tracking_room_ptr.value()->broadcastPeerList(own_connection_id, Room::ACTION::JOIN);
+		}
+		else if (request_type == "webrtc_room_connect_answer") {
+			if (!tracking_room_ptr)
+				throw "Client is not connected to a room";
+			// int sender_connection_id = buffer_as_json.at("payload").at("sender_connection_id").as_int64();
+			std::string sdp  = buffer_as_json.at("payload").at("description").at("sdp" ).as_string().c_str();
+			std::string type = buffer_as_json.at("payload").at("description").at("type").as_string().c_str();
+			rtc::Description answer(sdp, type);
+			this->own_peer_ptr.value()->connection->setRemoteDescription(answer);
+		}
+		else if (request_type == "webrtc_sharing_status_update") {
+			if (!own_peer_ptr)
+				throw "No WebRTC peer associated with this session";
+			this->own_peer_ptr.value()->updateStatusFromJson(buffer_as_json.at("payload").as_object());
+			this->tracking_room_ptr.value()->broadcastPeerList(this->own_connection_id, Room::ACTION::UPDATE);
+		}
+#endif
+		else {
+			throw "request_type " + request_type + " not recognised";
+		}
+	}
+	catch (const std::exception& e) {
+		returnError(e.what());
+	}
+	catch (const char* message) {
+		returnError(message);
+	}
+	catch (const std::string& message) {
+		returnError(message);
+	}
 }

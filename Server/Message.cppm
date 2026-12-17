@@ -129,11 +129,11 @@ private:
 	// char upload_timestamp[20];
 	short files_i;
 	int author_client_id;
+	std::chrono::time_point<std::chrono::system_clock> created_at;
 	std::string author_username;
 	std::optional<std::string> highest_ranked_group_name;
 	std::string content;
 	std::optional<boost::json::object> post_as_json;
-	std::chrono::time_point<std::chrono::system_clock> created_at;
 	// std::string key;
 	bool deleted;
 }; // class Message

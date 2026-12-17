@@ -65,9 +65,11 @@ import { session } from "./modules/session.js";
 #include "include/board_list.js"
 
 let abort_controller;
-
-const router = new Navigo('/', { hash: true });
-router.on(async() => {
+if (!window.location.hash) {
+	history.replaceState(null, '', window.location.pathname + window.location.search + '#/');
+}
+const router = new Navigo("/", { hash: true });
+router.on("/", async() => {
 	console.log("ROOT opened");
 	try {
 		loading_dialog.showModal();

@@ -310,8 +310,6 @@ FuzeHttp::Response getThumbnail(State* state, FuzeHttp::Request req, std::string
 }
 
 Response getFiles(State* state, FuzeHttp::Request req) {
-	// std::optional<Client> client = state->getClientIfExists(req);
-	// if (!state->clientHasPermission())
 	std::optional<Board*> board;
 	if (auto board_param_it = req.searchParameters().find("board"); board_param_it != req.searchParameters().end()) {
 		std::println("Found board param: {}", board_param_it->second);
@@ -322,7 +320,7 @@ Response getFiles(State* state, FuzeHttp::Request req) {
 		if (type_param_it->second == "deleted")
 			get_recently_deleted = true;
 	}
-	return Response{.status=http::status::ok, .json=state->getFilesAsJson(board, get_recently_deleted)};
+	return Response{.status=http::status::ok, .json=state->getFilesAsJson(req.client(), board, get_recently_deleted)};
 }
 
 Response destroyFiles(State* state, FuzeHttp::Request req) {

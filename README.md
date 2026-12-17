@@ -278,7 +278,8 @@ Dump PostgreSQL database:<br>
 Restore PostgreSQL database backup:<br>
 <code>psql -X --set ON_ERROR_STOP=on fuze_mediaboard &lt; mediaboard_dump.sql</code><br>
 <code>git config pull.recurseSubmodules true</code> - On git pull, update submodules to their specified commit<br>
-<code>cmake -B build -DFUZEDBI_USE_POSTGRES=ON -DWITH_MAGICK=ON -DWITH_WEBRTC=ON -G Ninja -DCMAKE_BUILD_TYPE=Release</code> - Full fat build<br>
+<code>cmake -B build_releasesqlite -DFUZEDBI_USE_POSTGRES=OFF -DWITH_MAGICK=ON -DWITH_WEBRTC=ON -G Ninja -DCMAKE_BUILD_TYPE=Release</code> - Full fat build (SQLite)<br>
+<code>cmake -B build_releasepg -DFUZEDBI_USE_POSTGRES=ON -DWITH_MAGICK=ON -DWITH_WEBRTC=ON -G Ninja -DCMAKE_BUILD_TYPE=Release</code> - Full fat build (PostgreSQL)<br>
 <code>cmake -B build_debugpg -DFUZEDBI_USE_POSTGRES=ON -DWITH_MAGICK=ON -DWITH_WEBRTC=ON -G Ninja -DCMAKE_BUILD_TYPE=Debug -DWITH_ASAN=ON</code>
 <code>pg_dump -U postgres -t TABLE_NAME fuze_mediaboard_initial | psql -U postgres -d fuze_mediaboard_recipient_db</code>
 </p>
