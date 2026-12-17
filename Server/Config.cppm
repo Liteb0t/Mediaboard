@@ -17,7 +17,7 @@ export namespace Mediaboard {
 void addProgramOptions(FuzeHttp::ProgramOptions* options, Mediaboard::StateConfig* state_config) {
 	options->add("thumbnail_file_extension", &state_config->thumbnail_file_extension, {.default_value=std::string("jpg")});
 	options->addOptions()
-	("thumbnail_size", &state_config->thumbnail_size, {.default_value=static_cast<unsigned int>(150)})
+	("thumbnail_size", &state_config->thumbnail_size, {.default_value=static_cast<unsigned int>(150), .description="Maximum size at which to write new thumbnails"})
 	("file_size_limit_mb", &state_config->file_size_limit_mb, {.default_value=static_cast<unsigned int>(25)})
 	("avif_thumbnails", &state_config->avif_thumbnails, {.default_value=false, .include_in_frontend=false})
 	("heic_thumbnails", &state_config->heic_thumbnails, {.default_value=false, .description="Ignored when convert_heic_to_jpg is enabled.", .include_in_frontend=false})

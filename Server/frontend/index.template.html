@@ -64,6 +64,7 @@ import { session } from "./modules/session.js";
 
 #include "include/board_list.js"
 
+const thumbnail_size = CONFIG_thumbnail_size;
 let abort_controller;
 if (!window.location.hash) {
 	history.replaceState(null, '', window.location.pathname + window.location.search + '#/');

@@ -135,10 +135,12 @@ async function loginAction() {
 				throw new Error(header_error_message);
 		}
 		logged_in_as.textContent = username_input;
-		login_success_dialog.showModal();
 		localStorage.setItem("account_username", username_input);
 		localStorage.setItem("logged_in", "true");
 		localStorage.setItem("name", username_input);
+		// login_success_dialog.showModal();
+		window.location.hash="#/"; // moves to homepage automatically
+		window.location.href="./";
 	}
 	catch (error) {
 		status_dialog.close();

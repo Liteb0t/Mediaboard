@@ -320,7 +320,10 @@ Response getFiles(State* state, FuzeHttp::Request req) {
 		if (type_param_it->second == "deleted")
 			get_recently_deleted = true;
 	}
-	return Response{.status=http::status::ok, .json=state->getFilesAsJson(req.client(), board, get_recently_deleted)};
+	if (req.client() && req.client().value().account_id && state->getGroup(static_cast<int>(BUILTIN_GROUPS::OWNER))->containsMember(req.client().value().account_id.value()))
+		return Response{.status=http::status::ok, .json=state->getFilesAsJson(/*req.client(), */board, get_recently_deleted)};
+	else
+		return Response{.status=http::status::forbidden, .error_message="This function is currently limited to the server owner, for security reasons. It will be made available in a later version."};
 }
 
 Response destroyFiles(State* state, FuzeHttp::Request req) {
