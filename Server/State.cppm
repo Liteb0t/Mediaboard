@@ -465,10 +465,11 @@ public:
 	boost::json::object getThreadsAsJson(const std::optional<FuzeHttp::Client>& client, Board* board) {
 		std::lock_guard<std::mutex> lock(mutex);
 		boost::json::array threads_json = boost::json::array();
-		for (auto& [thread_id, thread] : board->threads) {
+		for (auto& [timestamp, thread_id] : board->ordered_threads) {
+			Thread* thread = board->getThread(thread_id);
 			if (!thread->isDeleted() && thread->clientHasPermission(client, static_cast<int>(PERMISSION::VIEW_THREAD))) {
 				Message* post_zero = thread->messages.at(0).get();
-				this->cacheMessageIfUncached(board, thread.get(), post_zero);
+				this->cacheMessageIfUncached(board, thread, post_zero);
 				threads_json.emplace_back(thread->asJson(client));
 			}
 		}

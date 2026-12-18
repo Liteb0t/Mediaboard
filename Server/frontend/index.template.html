@@ -212,7 +212,8 @@ else window.url_params_display_as_embed = false;
 
 document.addEventListener("logout", () => {
 	session.refresh();
-	router.resolve();
+	window.location.hash = "#/";
+	// router.resolve();
 })
 
 customElements.whenDefined("room-bar").then(() => {

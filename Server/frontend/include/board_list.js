@@ -73,6 +73,7 @@ class BoardListElement extends HTMLElement {
 			}
 			{
 				let col = document.createElement("td");
+				col.classList.add("ToolBar", "WithBorders")
 				// if (board.client_permissions.manage_permissions) {
 				// 	const manage_permissions_link = document.createElement("a");
 				// 	manage_permissions_link.href = `manage_permissions.html?location=/board/${board.slug}`;
@@ -81,11 +82,13 @@ class BoardListElement extends HTMLElement {
 				// }
 				if (board["client_permissions"]["create_board"]) {
 					const edit_board_link = document.createElement("a");
+					edit_board_link.classList.add("Button", "ToolBarButton");
 					edit_board_link.href = `edit_board.html?board=${board.slug}`;
 					edit_board_link.textContent = "Edit";
-					col.append(edit_board_link, document.createTextNode(" :: "));
+					col.append(edit_board_link/*, document.createTextNode(" :: ")*/);
 				}
 				const board_link = document.createElement("a");
+				board_link.classList.add("Button", "ToolBarButton");
 				board_link.href = `#/board/${board.slug}`;
 				board_link.textContent = "Open";
 				col.append(board_link);

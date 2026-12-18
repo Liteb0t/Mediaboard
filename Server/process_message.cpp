@@ -31,7 +31,7 @@ MessageRegexContext getMessageContext(const State* state, const Board* board, co
 	return context;
 }
 struct Regex {
-	Regex(std::string pattern) : regex(pattern), raw_string(pattern) {
+	Regex(std::string pattern) : regex(pattern, std::regex::optimize), raw_string(pattern) {
 	}
 	std::regex regex;
 	const std::string raw_string;
@@ -43,6 +43,10 @@ struct RegexProcessorSlot {
 static std::string createAnchorElementFromURL(const std::string& url) {
 	return std::format(R"-(<a href="{}" target="_blank" rel="noopener nofollow">{}</a>)-", url, url);
 }
+static std::string createAnchorElement(const std::string& href, const std::string& display) {
+	return std::format(R"-(<a href="{}" target="_blank" rel="noopener nofollow">{}</a>)-", href, display);
+}
+// FYI, the default std::regex dialect is ECMAscript
 inline static const std::vector<RegexProcessorSlot> regex_rules = {
 	{Regex(R"-(\w+:\/\/(?:(?:www\.|old\.)?vocaroo\.com|voca\.ro)\/((?:i\/)?\w+))-"), [](const MessageRegexContext& context)->std::optional<std::string>{
 		const std::string id = context.match[1];
@@ -97,6 +101,14 @@ inline static const std::vector<RegexProcessorSlot> regex_rules = {
 			std::string normalised_reply_id = !reply_id ? "0" : std::to_string(reply_id.value());
 			return std::format(R"-(<a href="#/board/{}/thread/{}/reply/{}">#{}/{}/{}</a>)-", normalised_board_slug, normalised_thread_id, normalised_reply_id, board_slug, thread_id_str, reply_id_str);
 		}
+	}},
+	// URL regex
+	{Regex(R"-(https?://([^\s<>"']*[^\s<>"'.,;:!?)\]}]))-"), [](const MessageRegexContext& context)->std::optional<std::string>{
+		const std::string url = context.match.str();
+		const std::string url_sans_protocol = context.match[1];
+		std::println("Found URL: {}", url);
+		std::println("Cleaned:   {}", url_sans_protocol);
+		return createAnchorElement(url, url_sans_protocol);
 	}},
 	{Regex(R"-(\b(nigger)\b)-"), [](const MessageRegexContext& context)->std::optional<std::string>{
 		return "N word";

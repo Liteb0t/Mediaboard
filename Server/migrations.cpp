@@ -3,6 +3,7 @@
 module;
 #include <chrono>
 #include <list>
+#include <iostream>
 #include <memory>
 #include <print>
 module Mediaboard.State;
@@ -49,12 +50,19 @@ void State::addMigrations() {
 			db->query<void>("UPDATE stored_file SET permission_object_id = $1 WHERE id = $2", permission_object_id, file_id);
 
 			int coupled_post_id = db->query<int>("SELECT coupled_post_id FROM stored_file WHERE id = $1", file_id);
-			std::print("Fetched post {} from file {}", coupled_post_id, file_id);
-			int thread_id = db->query<int>("SELECT thread_id FROM message WHERE id = $1", coupled_post_id);
-			std::print("Fetched thread {} from message {}", thread_id, coupled_post_id);
-			int board_id = db->query<int>("SELECT board_id FROM thread WHERE id = $1", thread_id);
-			std::print("Fetched board {} from thread {}", board_id, thread_id);
-			db->query<void>("UPDATE stored_file SET coupled_board_id = $1 WHERE id = $2", board_id, file_id);
+			std::println("Fetched post {} from file {}", coupled_post_id, file_id);
+			std::optional<int> thread_id = db->query<std::optional<int>>("SELECT thread_id FROM message WHERE id = $1", coupled_post_id);
+			if (!thread_id) {
+				std::println(std::cerr, "Thread not found from post {}", coupled_post_id);
+				db->query<void>("UPDATE stored_file SET coupled_post_id = NULL WHERE id = $1", file_id);
+				continue;
+			}
+			else {
+				std::print("Fetched thread {} from message {}", thread_id.value(), coupled_post_id);
+				int board_id = db->query<int>("SELECT board_id FROM thread WHERE id = $1", thread_id.value());
+				std::print("Fetched board {} from thread {}", board_id, thread_id.value());
+				db->query<void>("UPDATE stored_file SET coupled_board_id = $1 WHERE id = $2", board_id, file_id);
+			}
 		}
 	})
 	("0.3", "CREATE TABLE file_view(file_id INTEGER PRIMARY KEY, viewed_at INTEGER NOT NULL, client_id INTEGER)")

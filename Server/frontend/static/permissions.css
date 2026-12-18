@@ -6,15 +6,15 @@
 	margin: 0;
 	padding: 0;
 	>li {
-		border-top: 1px solid #888;
+		/*border-top: 1px solid #888;*/
 		&.ToolBar {
 			>:first-child {
 				flex-grow: 1;
 			}
 		}
-		&:last-child {
+		/*&:last-child {
 			border-bottom: 1px solid #888;
-		}
+		}*/
 	}
 	/*
 	.Selected {

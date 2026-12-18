@@ -2,7 +2,7 @@ import { global_styles } from "./styles.js";
 import { session } from "./session.js";
 import { UploadedFile, FileUploadElement } from "./file_upload.js";
 import { Format, Media } from "./embed_media.js";
-
+// import { MultipleSelectorElement } from "./MultipleSelector.js"; // TODO use when reporting implemented
 
 class HighlightedMessage {
 	element = null;

@@ -253,12 +253,12 @@ public:
 	inline static const size_t MAX_SLUG = 32;
 	inline static const size_t MAX_TITLE = 64;
 	std::unordered_map<int, std::unique_ptr<Thread>> threads;
+	std::set<std::pair<std::time_t, int>, thread_order_comparator> ordered_threads;
 private:
 	mutable std::mutex mutex;
 	int id;
 	std::string slug;
 	std::string title;
-	std::set<std::pair<std::time_t, int>, thread_order_comparator> ordered_threads;
 	boost::json::object board_as_json;
 	bool deleted = false; // It is assumed new Board objects are not marked as deleted, because deleted threads are not retrieved from the database, nor can they be created through the API.
 }; // class Board

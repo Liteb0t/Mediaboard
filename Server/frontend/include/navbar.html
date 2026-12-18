@@ -9,18 +9,18 @@
 	<!--
 	<div id="connection_status_container">Websocket:&nbsp;<span id="connection_status">Not connected &#x1F634;</span></div>
 	-->
-	<a id="registration_link" class="Button ToolBarButton RightAligned" href="registration.html" style="display: none">Log-in or Register</a>
-	<div id="logged_in_indicator" style="display: none" class="RightAligned">
+	<a id="registration_link" class="Button ToolBarButton" href="registration.html" style="display: none">Log-in or Register</a>
+	<div id="logged_in_indicator" style="display: none">
 		Logged in as&nbsp;<b id="logged_in_as_username">Someone</b>
 	</div>
 	<a id="change_password_link" class="Button ToolBarButton" href="change_password.html" style="display: none">Change password</a>
 	<button id="logout_button" class="ToolBarButton" style="display: none">Logout</button>
 </nav>
 <style>
-.HeaderBar {
+/*.HeaderBar {
 	border-top: 1px solid #888;
 	border-bottom: 1px solid #888;
-}
+}*/
 </style>
 <script type="module">
 import { session } from "./modules/session.js";

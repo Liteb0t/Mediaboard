@@ -15,12 +15,12 @@
 			<div class="ControlPanelGrid">
 				<fieldset id="control_panel_tab_container">
 					<legend>Control panel</legend>
-					<nav class="MetroList">
-						<li class="ToolBar"><button class="ToolBarButton" onclick="showTab(manage_permissions_container);">Manage permissions</button></li>
-						<li class="ToolBar"><button class="ToolBarButton" onclick="showTab(manage_groups_container);">Manage groups</button></li>
-						<li class="ToolBar"><button class="ToolBarButton" onclick="showTab(manage_users_container);">Manage users</button></li>
-						<li class="ToolBar"><button class="ToolBarButton" onclick="showTab(webrtc_config_container);">WebRTC config</button></li>
-						<li class="ToolBar"><a class="Button ToolBarButton" href="index.html">Boards</a></li>
+					<nav class="Vertical ToolBar WithBorders">
+						<button class="ToolBarButton" onclick="showTab(manage_permissions_container);">Manage permissions</button>
+						<button class="ToolBarButton" onclick="showTab(manage_groups_container);">Manage groups</button>
+						<button class="ToolBarButton" onclick="showTab(manage_users_container);">Manage users</button>
+						<button class="ToolBarButton" onclick="showTab(webrtc_config_container);">WebRTC config</button>
+						<a class="Button ToolBarButton" href="index.html">Boards</a>
 					</nav>
 				</fieldset>
 				<!-- Manage permissions -->
@@ -33,7 +33,7 @@
 							<dialog id="permission_settings_add_group_dialog" closedby="any">
 								<h3>Set permissions for group</h3>
 								<p>Click on a group to modify its permissions here.</p>
-								<ol id="permission_settings_add_group_dialog_group_list" class="MetroList"></ol>
+								<ol id="permission_settings_add_group_dialog_group_list" class="Vertical ToolBar WithBorders"></ol>
 								<div class="ToolBar"><button onclick="permission_settings_add_group_dialog.close()">Close</button></div>
 							</dialog>
 							<ol id="permission_settings_group_list_element" class="MetroList"></ol>

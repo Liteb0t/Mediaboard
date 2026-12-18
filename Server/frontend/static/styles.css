@@ -92,7 +92,7 @@ dialog {
 	>form {
 		margin: 16px 0;
 	}
-	>.ToolBar {
+	>.ToolBar:not(.Vertical) {
 		:first-child {
 			margin-left: auto;
 		}
@@ -111,7 +111,7 @@ dialog {
 	background: #fffA;
 	backdrop-filter: blur(4px);
 	summary {
-		border-top: 3px double #000;
+		border-top: 2px solid #0008;
 		font-family: var(--interactive-font);
 		padding: 6px 2px;
 		cursor: pointer;
@@ -232,9 +232,16 @@ dialog {
 		}
 	}
 	&.WithBorders >* {
+		margin-top: -1px;
+		margin-left: -1px;
+		border: 1px solid #888;
+		/*border-bottom: 1px solid #888;
 		&:not(:first-child) {
 			border-left: 1px solid #888;
-		}
+		}*/
+	}
+	&.Vertical >* {
+		width: 100%;
 	}
 	.RightAligned {
 		margin-left: auto;
@@ -282,7 +289,7 @@ table {
 		background-color: #ddd;
 		padding: 0.25em 0.5em;
 	}
-	td {
+	td:not(.ToolBar) {
 		border: 2px solid #ddd;
 		padding: 0.5em;
 	}
