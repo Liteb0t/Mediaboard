@@ -1,6 +1,6 @@
 import { global_styles } from "./styles.js";
 import { session } from "./session.js";
-import { UploadedFile, FileUploadElement } from "./file_upload.js";
+import { FileUploadElement } from "./file_upload.js";
 import { Format, Media } from "./embed_media.js";
 // import { MultipleSelectorElement } from "./MultipleSelector.js"; // TODO use when reporting implemented
 
@@ -532,7 +532,7 @@ class ThreadListElement extends HTMLElement {
 			let content_length_bytes = (this.content_field_text_encoder.encode(this.content_field.innerText)).length;
 			console.log("Name length: " + name_length_bytes + "\nContent length: " + content_length_bytes);
 			if (this.content_field.textContent.length === 0 && this.file_upload_component?.numberOfFiles() === 0) {
-				post_content_empty_dialog.showModal();
+				this.post_content_empty_dialog.showModal();
 			}
 			else if (name_length_bytes > CONFIG_post_max_name) {
 				post_name_too_long_dialog_name_length.textContent = name_length_bytes;

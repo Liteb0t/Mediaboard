@@ -61,21 +61,23 @@ html {
 }
 
 .Thread {
-	border-right: 1px solid #888;
+	border-right: var(--thread-border);
 	margin-top: 1rem;
+	background-color: var(--post-background);
 	&:not(:last-child) {
-		border-bottom: 1px solid #888;
+		border-bottom: var(--thread-border);
 		margin-bottom: 0.5rem;
 	}
 }
 
 .Post {
 	word-wrap: anywhere;
+	background-color: var(--post-background);
 	&:not(:last-child) {
 		border-bottom: 1px solid #888;
 	}
 	.DeleteButton {
-		color: #800;
+		color: var(--fail-text);
 	}
 	.Username {
 		font-family: var(--name-font);

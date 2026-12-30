@@ -10,9 +10,30 @@
 
 	--background-color: #FFF;
 	--main-text-color: #000;
+	--thread-border: 1px solid #888;
+	--post-background: #FFF8;
+	--color-link-visited: #518;
+	--color-link-normal: #33F;
+	--button-background-normal: #EEE;
+	--button-background-hover: #DDD;
+	--button-background-active: #CCC;
+	--button-border-color-normal: #CCC8;
+	--button-border-color-active: #AAA8;
 	@media (prefers-color-scheme: dark) {
+		--information-text: #44F;
+		--success-text: #4F4;
+		--fail-text: #F44;
+
 		--background-color: #000;
 		--main-text-color: #FFF;
+		--thread-border: none;
+		--post-background: #4448;
+		--color-link-visited: #EAF;
+		--color-link-normal: #CCF;
+		--button-background: #333;
+		--button-background-normal: #333;
+		--button-background-hover: #444;
+		--button-background-active: #555;
 	}
 }
 [hidden] { display: none !important; }
@@ -20,7 +41,13 @@
 	border-radius: 0;
 }
 html {
-	background-color: var(--backround-color);
+	background-color: var(--background-color);
+}
+a {
+	color: var(--color-link-normal);
+	&:visited {
+		color: var(--color-link-visited);
+	}
 }
 body {
 	max-width: 80rem;
@@ -50,31 +77,32 @@ label {
 }
 
 button, input[type=file]::file-selector-button, input[type=button], .Button {
-	background-color: #EEE;
-	border: 2px outset #F8F8F8;
+	background-color: var(--button-background-normal);
+	border: 2px outset var(--button-border-color-normal);
 	border-radius: 0;
+	color: var(--main-text-color);
 	font-size: 1rem;
 	font-family: var(--interactive-font);
 	padding: 0.15rem 0.5rem;
 	box-sizing: border-box;
 	text-decoration: none;
 	&:hover:not(:disabled) {
-		background-color: #CCC;
+		background-color: var(--button-background-hover);
 		cursor: pointer;
 		&:active {
-			background-color: #BBB;
+			background-color: var(--button-background-active);
 			border-style: inset;
-			border-color: #EEE;
+			border-color: var(--button-border-color-active);
 		}
 	}
 }
 /* https://developer.mozilla.org/en-US/docs/Web/CSS/Nesting_selector#cannot_represent_pseudo-elements */
 input[type=file]::file-selector-button:hover {
-	background-color: #CCC;
+	background-color: var(--button-background-hover);
 	cursor: pointer;
 }
 input[type=file]::file-selector-button:active {
-	background-color: #AAA;
+	background-color: var(--button-background-active);
 	border-style: inset;
 }
 
@@ -108,16 +136,16 @@ dialog {
 .ReplyContainer {
 	position: sticky;
 	bottom: 0;
-	background: #fffA;
+	background: var(--post-background);
 	backdrop-filter: blur(4px);
 	summary {
-		border-top: 2px solid #0008;
+		border-top: 2px solid #888;
 		font-family: var(--interactive-font);
 		padding: 6px 2px;
 		cursor: pointer;
 		user-select: none;
 		&:hover {
-			background: #DDDB;
+			background: #8888;
 		}
 		>div {
 			display: inline-flex;
@@ -139,7 +167,7 @@ dialog {
 			font-family: var(--name-font);
 		}
 		input[type=text], div[contenteditable] {
-			background: #FFF8;
+			background: var(--post-background);
 			backdrop-filter: blur(10px);
 			padding: 0 4px;
 
@@ -150,7 +178,7 @@ dialog {
 				&:empty:before {
 					content: attr(placeholder);
 					cursor: text;
-					color: #0008;
+					opacity: 0.73;
 					display: block;
 				}
 			}
@@ -159,10 +187,12 @@ dialog {
 			margin: 2px 2px 4px;
 			margin-inline: 2px;
 		}
-		>file-upload {
-			display: block;
-		}
 	}
+}
+
+
+.FileUploadFieldset {
+	margin: 0;
 }
 
 .Files {
@@ -203,11 +233,11 @@ dialog {
 [selectionactive] {
 	[selectable] {
 		&:hover {
-			background-color: #06F4;
+			background-color: #68F6;
 			cursor: pointer;
 		}
 		&.Selected {
-			background-color: #06F8;
+			background-color: #68FB;
 			opacity: 0.73;
 		}
 	}
@@ -231,17 +261,25 @@ dialog {
 			user-select: none;
 		}
 	}
-	&.WithBorders >* {
-		margin-top: -1px;
-		margin-left: -1px;
-		border: 1px solid #888;
-		/*border-bottom: 1px solid #888;
-		&:not(:first-child) {
-			border-left: 1px solid #888;
-		}*/
-	}
 	&.Vertical >* {
 		width: 100%;
+	}
+	&.WithBorders {
+		>* {
+			border: 1px solid #888;
+		}
+		&.Vertical >* {
+			margin-left: -1px;
+			&:not(:first-child) {
+				margin-top: -1px;
+			}
+		}
+		&:not(.Vertical) >* {
+			margin-top: -1px;
+			&:not(:first-child) {
+				margin-left: -1px;
+			}
+		}
 	}
 	.RightAligned {
 		margin-left: auto;
@@ -282,15 +320,16 @@ dialog {
 	}
 }
 table {
-	border: 2px solid #ddd;
+	border: 2px solid #8888;
 	border-collapse: collapse;
 	margin: 1em 0;
 	th {
-		background-color: #ddd;
+		background-color: #8888;
+		color: var(--main-text-color);
 		padding: 0.25em 0.5em;
 	}
 	td:not(.ToolBar) {
-		border: 2px solid #ddd;
+		border: 2px solid #8888;
 		padding: 0.5em;
 	}
 }
